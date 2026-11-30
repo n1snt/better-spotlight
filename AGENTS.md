@@ -7,3 +7,4 @@
 - Give each file one clear job. Port a reference test when one exists; otherwise use a small fixture and identify where expectations came from.
 - Run `make test` and `make app`. Compare `make bench` results on the same Mac and display settings.
 - Record decisions and their reasons in `docs/` in plain English.
+- For versions, immutable tags, CI-built DMGs and release verification, follow `docs/releases.md`. Publishing requires explicit authorization for a version.

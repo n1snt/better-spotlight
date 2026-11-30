@@ -7,6 +7,8 @@ Better Spotlight follows the [Better Stats release pipeline](https://github.com/
 3. **Package:** build the drag-to-Applications DMG with pinned, hash-checked packaging tools. Mount it read-only and verify the Applications link, Finder layout, signature, versions, and minimum macOS version in both slices.
 4. **Publish:** only version tags and explicit tag-recovery runs reach this job. Check that the tag still resolves to the tested SHA. Verify the package SHA-256 before upload and against GitHub’s asset digest before publishing the draft. Only this job has `contents: write`.
 
+The [first hosted packaging check](https://github.com/n1snt/better-spotlight/actions/runs/46530934405) built both architectures, passed the Rust and native UI tests, and verified the mounted 1.0.1 installer without publishing from `main`.
+
 `main` pushes and pull requests run checks through packaging but never publish a release. `rust-toolchain.toml` selects Rust; macOS jobs use Xcode 27.2. The binaries target macOS 12.0 on Intel and Apple silicon. Ad-hoc signing verifies bundle integrity; this is not a Developer ID signature or Apple notarization.
 
 ## Cut a version

@@ -59,6 +59,7 @@ int main(void) {
         [(NSTextView *)surface.input.currentEditor doCommandBySelector:@selector(moveDown:)];
         assert(table.selectedRow == 1);
         [panel orderOut:nil];
+        assert(surface.results.hidden && surface.input.stringValue.length == 0 && !surface.results.selectedApp);
         [panel present];
         assert(surface.results.hidden && table.numberOfRows == 0);
 
@@ -80,14 +81,29 @@ int main(void) {
         assert(NSMaxRange([table rowsInRect:table.visibleRect]) == 9);
         [panel replaceCatalog:NULL];
         assert([surface.results.selectedApp.lastPathComponent isEqualToString:@"Photos.app"]);
+        typeQuery(surface, @"s ");
+        assert(table.selectedRow == 0 && NSLocationInRange(0, [table rowsInRect:table.visibleRect]));
 
         typeQuery(surface, @"saf");
+        NSTableCellView *safari = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
+        safari.toolTip = @"Untouched cell";
+        typeQuery(surface, @"safa");
+        assert([table viewAtColumn:0 row:0 makeIfNecessary:YES] == safari);
+        assert([safari.toolTip isEqual:@"Untouched cell"]);
         assert(table.numberOfRows == 1 && table.selectedRow == 0);
         assert(NSHeight(panel.frame) < expanded && NSMaxY(panel.frame) == top);
         typeQuery(surface, @"2+2");
         assert(table.numberOfRows == 1 && !surface.results.selectedApp);
         NSTableCellView *answer = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
         assert([answer.textField.stringValue isEqualToString:@"4"]);
+        [surface.results showApps:@[] message:@"₹100" symbol:nil fetched:fetched keepSelection:NO];
+        [surface.results showApps:@[] message:@"₹200" symbol:nil fetched:[fetched dateByAddingTimeInterval:86400]
+                    keepSelection:NO];
+        NSTableCellView *quote = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
+        assert([quote.textField.stringValue isEqual:@"₹200"] && [quote.toolTip containsString:@"02/12/2026"]);
+        [surface.results showApps:@[] message:@"₹200" symbol:nil fetched:fetched keepSelection:YES];
+        quote = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
+        assert([quote.toolTip containsString:@"01/12/2026"]);
         typeQuery(surface, @"unmatched");
         assert(!surface.showsNoMatches && table.numberOfRows == 1); // catalog still loading
         char ready;
@@ -124,8 +140,10 @@ int main(void) {
         assert(NSHeight(panel.frame) == searchBarHeight + 2 * resultsPadding + MaxResultHeight);
         assert([surface.results.selectedApp.lastPathComponent isEqualToString:@"Safari.app"]);
         [panel orderOut:nil];
+        assert(surface.input.stringValue.length == 0 && table.numberOfRows == 0 && !surface.showsNoMatches);
         [panel applySettings:[LauncherSettings new]];
         [panel present];
+        assert(NSHeight(panel.frame) == collapsed && surface.input.currentEditor == panel.firstResponder);
         typeQuery(surface, @"2+2");
         NSTableCellView *enabled = [table viewAtColumn:0 row:0 makeIfNecessary:YES];
         assert([enabled.textField.stringValue isEqualToString:@"4"]);

@@ -56,6 +56,18 @@ The first recognized conversion reads `~/Library/Caches/local.better-spotlight/c
 
 ## Measuring it
 
+When an edit yields the same ordered app URLs, or the same message, symbol and fetch date, the table keeps its existing cells and icon requests. A new edit still selects the first match; a catalog refresh keeps the selected app when possible. Dismissing the panel clears its search state after the window is hidden. On reopen it sets the collapsed frame once, without querying or drawing the previous list.
+
+`make bench` now uses a 398 pt panel and leaves a populated Safari result on dismissal. On the M1 Pro we ran the same probe against the old and new panel code in three pairs (before/after, after/before, before/after), 40 warm samples per run. Below are the medians of the three run medians and of the three run p95s, in milliseconds:
+
+| Panel operation | Median before → after | p95 before → after |
+| --- | ---: | ---: |
+| Reopen after dismissing Safari | 7.73 → 7.00 | 14.20 → 11.40 |
+| Expand to seven results | 17.28 → 16.80 | 21.74 → 20.45 |
+| Edit `sa` → `saf` (same Safari row) | 7.26 → 7.45 | 10.83 → 10.07 |
+
+The reopen median improved in each pair. Reusing an unchanged cell eliminates a reload, but did not produce a consistent wall-time improvement. These intervals include submitting the frame; dismissal, physical input and display scan-out are outside them. They are separate from the Accessibility comparison with Apple Spotlight.
+
 Run `make bench` in a graphical login session. It measures a real catalog scan and 10,000 cached lookups, then briefly opens and hides the production panel on screen. The panel probe starts after the panel is constructed, stops after drawing and flushing the Core Animation transaction, and verifies the field editor. It does not register a shortcut or change system settings.
 
 Original single-result baseline (two runs on Apple M1 Pro, macOS 27.2.1):

@@ -111,17 +111,24 @@
         }
     }
     NSRect area = screen.visibleFrame;
-    if (_surface.input.stringValue.length || _browsing) {
-        _browsing = NO;
-        _surface.input.stringValue = @"";
-        [self updateResultsKeepingSelection:NO];
-    }
     CGFloat width = MIN(_settings.width, NSWidth(area) - 24);
     [self setFrame:NSMakeRect(round(NSMidX(area) - width / 2),
                                round(NSMinY(area) + NSHeight(area) * 0.60), width, searchBarHeight)
            display:NO];
     [self makeKeyAndOrderFront:nil];
     [self makeFirstResponder:_surface.input];
+}
+
+- (void)orderOut:(id)sender {
+    [super orderOut:sender];
+    if (!_browsing && !_surface.input.stringValue.length) return;
+    _browsing = NO;
+    _surface.input.stringValue = @"";
+    _surface.showsNoMatches = NO;
+    _surface.results.hidden = YES;
+    [_surface.results showApps:@[] message:nil symbol:nil fetched:nil keepSelection:NO];
+    // present sets the collapsed frame on the target screen without painting an intermediate size.
+    _surface.needsDisplay = YES;
 }
 
 - (void)windowDidResignKey:(NSNotification *__unused)note {

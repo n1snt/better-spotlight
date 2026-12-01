@@ -74,18 +74,29 @@
 
 - (void)showApps:(NSArray<NSURL *> *)apps message:(NSString *)message symbol:(NSString *)symbol fetched:(NSDate *)fetched
    keepSelection:(BOOL)keepSelection {
-    NSURL *previous = keepSelection ? self.selectedApp : nil;
-    _apps = [apps copy];
-    _message = message;
-    _messageSymbol = symbol;
-    _fetched = fetched;
-    [_table reloadData];
+    BOOL sameRows = [_apps isEqualToArray:apps] &&
+        (_message == message || [_message isEqualToString:message]) &&
+        (_messageSymbol == symbol || [_messageSymbol isEqualToString:symbol]) &&
+        (_fetched == fetched || [_fetched isEqualToDate:fetched]);
+    NSURL *previous = keepSelection && !sameRows ? self.selectedApp : nil;
+    if (!sameRows) {
+        _apps = [apps copy];
+        _message = message;
+        _messageSymbol = symbol;
+        _fetched = fetched;
+        [_table reloadData];
+    }
+    if (sameRows && keepSelection) return;
     if (_apps.count) {
         NSUInteger index = previous ? [_apps indexOfObject:previous] : 0;
         if (index == NSNotFound) index = 0;
-        [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
-        [_table scrollRowToVisible:(NSInteger)index];
-    } else {
+        if (_table.selectedRow != (NSInteger)index) {
+            [_table selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+        }
+        if (!NSContainsRect(_table.visibleRect, [_table rectOfRow:(NSInteger)index])) {
+            [_table scrollRowToVisible:(NSInteger)index];
+        }
+    } else if (_table.selectedRow >= 0) {
         [_table deselectAll:nil];
     }
 }

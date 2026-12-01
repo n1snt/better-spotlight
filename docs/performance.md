@@ -1,5 +1,30 @@
 # Performance measurements
 
+## Real launcher shortcut and result-list timing
+
+On this M1 Pro (macOS 27.2.1), the installed Better Spotlight **0.1.0 (build 1)** exposed a Safari result **838 ms sooner at the median** than Apple's Spotlight UI for `saf` (44.25 vs 882.62 ms). This is an **Accessibility measurement**, not a screen-frame measurement or a general speedup across searches.
+
+| Warm metric, ms (median / p95) | Better Spotlight | Apple Spotlight |
+|---|---:|---:|
+| Post ⌘ Space → on-screen window and focused empty field | 26.09 / 33.42 | 91.05 / 114.43 |
+| Post `saf` → field contains `saf` and Safari exists in the result list | 19.05 / 26.40 | 790.69 / 813.69 |
+| Post ⌘ Space → Safari in the result list | **44.25 / 55.85** | **882.62 / 909.15** |
+
+Each run used one warmup and 20 recorded trials. The harness posted the entire query as one text event as soon as the field was ready, verified the result in the same window, cleared the query, and dismissed the launcher. The medians of the phases need not sum to the median total. See [raw trials](../benchmarks/results/m1-pro-launcher-ax.csv) and [the protocol](benchmark.md#launcher-ui-protocol).
+
+Apple's actual search window belonged to **Siri AI 1.0 (3605.10.2.14.13), `com.apple.campo`**: the focused field identified itself as `SpotlightSearchField` and the applications result cell contained `Safari.app`. Better Spotlight returned `Safari`. The older standalone `Spotlight.app` did not need to launch. Apple also served other result categories; its inline completion can precede its result-list cell. The observer polls accessibility and window metadata, which incurs overhead. Screen Recording permission was unavailable; neither the first visible match nor physical keyboard/display latency was timed.
+
+### Process resources in the UI trial
+
+In three paired 30-second windows after the warm runs, neither host had a nontransparent on-screen window at the sample boundaries:
+
+| Main process | CPU seconds in each window | Endpoint physical footprint (MiB) | Package-idle wakeups |
+|---|---|---|---|
+| Better Spotlight (installed build) | 0.000596, 0.003786, 0.000000 | 30.02, 30.02, 30.02 | 0, 0, 0 |
+| Siri AI (shared Apple host) | 0.004731, 0.003496, 0.001821 | 311.44, 311.43, 311.43 | 0, 0, 0 |
+
+Over the complete automated runs (one warmup plus 20 measured trials, including cleanup, waits and AX servicing), Better Spotlight used **1.31 CPU seconds in 23.32 wall seconds**, and the Apple host used **21.25 CPU seconds in 44.46 wall seconds**. These are process counters, not total system cost. The Apple host also serves Siri; helpers, indexing services and WindowServer are outside both measurements. These figures do **not** establish a RAM or CPU saving from disabling Spotlight or switching launchers.
+
 ## Warm app-name lookup: Spotlight index vs. Better Spotlight Catalog
 
 On this Mac, each of five queries ran 20 times after warmup. Per-query medians were **0.0037–0.0068 ms** in the in-process catalog and **116.73–122.23 ms** through Apple's public `NSMetadataQuery` API, from query start to initial-gather completion. Both APIs returned identical app-bundle paths on every trial. See [the reproduction instructions](benchmark.md).
@@ -48,6 +73,6 @@ The already-running installed Better Spotlight **0.1.0 (build 1)** had these thr
 
 The older process had different settings and a different usage history. These samples are context, not a before/after optimization claim. Neither version’s idle measurements include search work, helpers, WindowServer, or shared services.
 
-Apple Spotlight.app 1.0 (250.1.12.107) was not resident. Launch Services returned `RBSRequestErrorDomain` code 5 (underlying POSIX 162), and a direct launch exited with `SIGKILL`. Metadata indexing was enabled and the scoped queries above succeeded. No Spotlight UI CPU, footprint or physical keypress-to-render measurement is available here. No OS security setting or user preference was changed, and SystemUIServer is not used as a proxy.
+In the original index-only run, the standalone Spotlight.app 1.0 (250.1.12.107) was not resident. The later UI trial above identified the actual Apple host through the working shortcut. No standalone Spotlight-only footprint or physical keypress-to-render measurement is available.
 
 Machine: Apple M1 Pro MacBookPro18,1, macOS 27.2.1 (26B131), AC power, Low Power Mode off. The desktop was in use, not a controlled idle test machine. The installed launcher was reopened after measuring the CI copy.

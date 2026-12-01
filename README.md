@@ -6,6 +6,18 @@ A macOS launcher for apps, arithmetic and currency conversion. Press **⌘ Space
 
 [<img src="docs/screenshots/launcher-search.png" width="560" alt="Better Spotlight showing six matching apps for s, with Safari selected">](docs/screenshots/launcher-search.png)
 
+## How fast is it?
+
+**44 ms vs. 883 ms from ⌘ Space to the Safari result** — about **95% less elapsed time** for Better Spotlight in this app search. We opened each launcher, entered `saf` as soon as the field was ready, and detected Safari in the result list.
+
+| Median time across 20 warm trials per launcher | Better Spotlight | Apple Spotlight |
+|---|---:|---:|
+| ⌘ Space → search field ready | 26 ms | 91 ms |
+| `saf` entered → Safari result | 19 ms | 791 ms |
+| ⌘ Space → Safari result (full trial) | **44 ms** | **883 ms** |
+
+At the 95th percentile, the full trial took **56 ms vs. 909 ms**. This test used Better Spotlight **0.1.0** on an M1 Pro running macOS 27.2.1. It timed when macOS Accessibility exposed the result; it did not time the first painted frame. [Method and resource measurements](docs/performance.md#real-launcher-shortcut-and-result-list-timing) · [Raw trials](benchmarks/results/m1-pro-launcher-ax.csv)
+
 ## Install
 
 Open the universal DMG and drag **Better Spotlight** into **Applications**. The release is ad-hoc signed, not notarized. The app uses Liquid Glass on macOS 26+ and a solid panel on earlier releases.
@@ -34,7 +46,7 @@ To start it at login, add Better Spotlight under Login Items in System Settings.
 
 The screenshots use sample app lists and offline fixture rates. To capture them from the native views on macOS, run `scripts/screenshots.sh`.
 
-## Performance
+## Search index and idle memory
 
 On an M1 Pro, Better Spotlight’s cached matcher and Apple’s Spotlight index returned identical application paths for five searches over 100 measured trials. Per-term medians were **3.7–6.8 µs** for in-memory matching and **117–122 ms** for the public Spotlight metadata API to finish its initial gather. These are different operations; they do **not** measure either launcher’s shortcut-to-screen latency.
 

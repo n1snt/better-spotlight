@@ -9,6 +9,7 @@ use std::{
 pub struct App {
     pub path: CString,
     key: String,
+    search_key: String,
     excluded: bool,
 }
 
@@ -59,10 +60,12 @@ impl Catalog {
         let Some(name) = path.file_stem().and_then(|stem| stem.to_str()) else {
             return;
         };
+        let key = name.to_lowercase();
         self.0.push(App {
             path: CString::new(path.as_os_str().as_bytes())
                 .expect("filesystem path contains no NUL"),
-            key: name.to_lowercase(),
+            search_key: key.replace(' ', ""),
+            key,
             excluded: false,
         });
     }
@@ -79,7 +82,7 @@ impl Catalog {
             visible.sort_unstable_by_key(|app| (&app.key, &app.path));
             return visible;
         }
-        let query = query.trim().to_lowercase();
+        let query = query.trim().to_lowercase().replace(' ', "");
         if query.is_empty() {
             return Vec::new();
         }
@@ -88,7 +91,7 @@ impl Catalog {
             .iter()
             .filter(|app| !app.excluded)
             .filter_map(|app| {
-                let offset = app.key.find(&query)?;
+                let offset = app.search_key.find(&query)?;
                 let score = (offset, app.key.len(), &app.key, &app.path);
                 Some((score, app))
             })
@@ -135,6 +138,16 @@ mod tests {
             .map(|app| app.key.as_str())
             .collect();
         assert_eq!(visible, ["my safari", "safari", "terminal"]);
+    }
+
+    #[test]
+    fn matches_across_spaces_in_app_names() {
+        let mut catalog = Catalog::default();
+        catalog.add(Path::new("Photo Booth.app"));
+        for query in ["photob", "photobooth", "Photo Booth"] {
+            assert_eq!(catalog.matches(query).len(), 1, "{query}");
+        }
+        assert!(catalog.matches("photoboth").is_empty());
     }
 
     #[test]

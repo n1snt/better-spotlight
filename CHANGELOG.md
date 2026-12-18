@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Find apps without typing spaces in their names. For example, `photobooth` now finds Photo Booth.
+
 ## 1.0.2
 
 - Reopen directly into an empty, focused search bar after dismissing a populated list. At 398 pt on an M1 Pro, median panel reopen time went from 7.73 to 7.00 ms and p95 from 14.20 to 11.40 ms.
